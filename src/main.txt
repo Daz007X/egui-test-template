@@ -1,0 +1,79 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use eframe::egui;
+
+fn main() -> eframe::Result {
+    let options = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_inner_size([400.0, 300.0])
+            .with_min_inner_size([300.0, 200.0]),
+        ..Default::default()
+    };
+
+    eframe::run_native(
+        "แอปสำหรับชาวไทย",
+        options,
+        Box::new(|cc| {
+            setup_thai_fonts(&cc.egui_ctx);
+            Ok(Box::new(MyApp::default()))
+        }),
+    )
+}
+
+fn setup_thai_fonts(ctx: &egui::Context) {
+    let mut fonts = egui::FontDefinitions::default();
+    let font_path = "./lib/NotoSansThai.ttf";
+    let font_data = std::fs::read(font_path).unwrap_or_else(|_| panic!("ไม่พบไฟล์ font: {}", font_path));
+
+    fonts.font_data.insert(
+        "thai_font".to_owned(),
+        egui::FontData::from_owned(font_data).into(),);
+
+    fonts
+        .families
+        .get_mut(&egui::FontFamily::Proportional)
+        .unwrap()
+        .insert(0, "thai_font".to_owned());
+
+    fonts
+        .families
+        .get_mut(&egui::FontFamily::Monospace)
+        .unwrap()
+        .push("thai_font".to_owned());
+
+    ctx.set_fonts(fonts);
+}
+
+struct MyApp {
+    name: String,
+    age: u32,
+}
+
+impl Default for MyApp {
+    fn default() -> Self {
+        Self {
+            name: "World".to_owned(),
+            age: 25,
+        }
+    }
+}
+
+impl eframe::App for MyApp {
+    fn update(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        egui::CentralPanel::default().show(ctx, |ui| {
+            ui.heading("eGUI!");
+
+            ui.horizontal(|ui| {
+                ui.label("ชื่อ: ");
+                ui.text_edit_singleline(&mut self.name);
+            });
+
+            ui.add(egui::Slider::new(&mut self.age, 0..=120).text("อายุ"));
+
+            if ui.button("คลิกเลย!").clicked() {
+                println!("สวัสดี {} อายุ {}", self.name, self.age);
+            }
+
+            ui.label(format!("สวัสดี '{}' อายุ {}", self.name, self.age));
+        });
+    }
+}
